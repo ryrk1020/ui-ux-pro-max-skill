@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import Module from "node:module";
 import test from "node:test";
+import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { parseStylesCSV } from "../lib/parseStyles";
 import { hasTextSelectionIn, isNestedControlClick } from "../lib/nestedControl";
 import { InteractiveChecklist } from "./InteractiveChecklist";
 import { StyleCardTitle } from "./StyleCardTitle";
@@ -112,4 +116,40 @@ test("style status badge renders corresponding semantic colors for status types"
 
   const emptyMarkup = renderToStaticMarkup(<StyleStatusBadge status="" />);
   assert.equal(emptyMarkup, "");
+});
+
+test("theme toggle and previews follow the system until a theme is picked", async (t) => {
+  // Stands in for useTheme() of next-themes, which reads the theme in the
+  // browser only. Node does not know the "@/" alias either.
+  let theme: { theme: string; resolvedTheme: string };
+  const loader = Module as unknown as { _load: (id: string, ...rest: unknown[]) => unknown };
+  const load = loader._load;
+  t.mock.method(loader, "_load", (id: string, ...rest: unknown[]) =>
+    id === "next-themes" ? { useTheme: () => theme } : load(id.replace(/^@\//, "../"), ...rest),
+  );
+  // Static rendering skips effects, so start with `mounted` set. This turns
+  // every other initial false into true as well, the same way in each render.
+  const useState = React.useState;
+  t.mock.method(React, "useState", (initial: unknown) => useState(initial === false || initial));
+
+  const { DarkModeToggle } = await import("./DarkModeToggle");
+  const { StylePreview } = await import("./StylePreview");
+  const { StyleDetailModal } = await import("./StyleDetailModal");
+  const [style] = parseStylesCSV(readFileSync("data/styles.csv", "utf8"));
+
+  for (const element of [
+    <DarkModeToggle />,
+    <StylePreview style={style} />,
+    <StyleDetailModal style={style} onClose={() => undefined} />,
+  ]) {
+    const render = (picked: string, resolvedTheme: string) => {
+      theme = { theme: picked, resolvedTheme };
+      return renderToStaticMarkup(element);
+    };
+    const name = element.type.name;
+
+    assert.notEqual(render("dark", "dark"), render("light", "light"), name);
+    assert.equal(render("system", "light"), render("light", "light"), name);
+    assert.equal(render("system", "dark"), render("dark", "dark"), name);
+  }
 });
