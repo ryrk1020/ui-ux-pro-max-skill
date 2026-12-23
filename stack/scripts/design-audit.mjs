@@ -14,7 +14,8 @@
  * Notes:
  *   - Heuristic, not a substitute for the /design-review subagent (which also judges taste,
  *     interaction flows, and edge cases). Use this in CI and for a fast local pass.
- *   - Contrast is approximate (nearest opaque background); treat as a lead, not a verdict.
+ *   - Contrast is approximate (background colors only; gradients, images and CSS opacity are ignored);
+ *     treat as a lead, not a verdict.
  *   - Set PW_EXECUTABLE_PATH to force a specific Chromium binary if auto-detection fails.
  */
 import { chromium } from 'playwright';
@@ -116,17 +117,21 @@ function inPageChecks() {
   if (!document.documentElement.getAttribute('lang')) push('medium', 'html-lang', 'Missing lang attribute on <html>.');
 
   // 8. Approximate text contrast (sampled)
-  const toRgb = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map((x) => parseFloat(x)); return { r: p[0], g: p[1], b: p[2], a: p[3] ?? 1 }; };
+  // Paint the colors on a canvas: computed values can be oklch(), lab() or color(), and any layer can be translucent.
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const paint = (layers) => { for (const c of ['#fff', ...layers]) { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); } const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data; return { r, g, b }; };
   const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const ratio = (a, b) => { const L1 = lum(a), L2 = lum(b); return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); };
-  const bgOf = (el) => { let n = el; while (n) { const c = toRgb(getComputedStyle(n).backgroundColor); if (c && c.a !== 0) return c; n = n.parentElement; } return { r: 255, g: 255, b: 255, a: 1 }; };
+  const bgLayers = (el) => { const layers = []; for (let n = el; n; n = n.parentElement) layers.unshift(getComputedStyle(n).backgroundColor); return layers; };
   const textEls = [...document.querySelectorAll('p,span,a,li,h1,h2,h3,h4,button,label,td')]
     .filter((el) => (el.textContent || '').trim().length > 1 && el.offsetParent !== null).slice(0, 120);
   let lowContrast = 0;
   for (const el of textEls) {
     const s = getComputedStyle(el);
-    const fg = toRgb(s.color); if (!fg) continue;
-    const bg = bgOf(el);
+    if (/^rgba.*, 0\)$|\/ 0\)$/.test(s.color)) continue; // fully transparent, e.g. gradient text: its own color is never visible
+    const layers = bgLayers(el);
+    const bg = paint(layers);
+    const fg = paint([...layers, s.color]);
     const size = parseFloat(s.fontSize);
     const bold = parseInt(s.fontWeight, 10) >= 700;
     const large = size >= 24 || (size >= 18.66 && bold);
