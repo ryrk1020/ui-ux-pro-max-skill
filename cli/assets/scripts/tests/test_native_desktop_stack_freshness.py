@@ -138,6 +138,14 @@ class TestNativeDesktopStackFreshness(unittest.TestCase):
             "Three.js current renderer color space": "outputcolorspace",
             "Three.js frame-rate independent delta time": "three.timer",
             "Three.js raycaster mouse normalized device coordinates": "getboundingclientrect",
+            "Three.js custom drag orbit":
+                "prev = { x: e.clientx, y: e.clienty }; }); window.addeventlistener('mouseup'",
+            "Three.js resize aspect ratio": "set one on the canvas, e.g. width: 100%; height: 100vh",
+            "Three.js tween material opacity":
+                "material.needsupdate = true; /* required before tweening opacity */ gsap.to(",
+            "Three.js raycaster update before intersect": "/* then test intersections */ if (hits",
+            "Three.js particles needsUpdate after buffer mutation": "position.needsupdate = true",
+            "Three.js ResizeObserver canvas container": "min-width: 0; min-height: 0;",
         }
         for query, expected in cases.items():
             with self.subTest(query=query):
@@ -163,6 +171,8 @@ class TestNativeDesktopStackFreshness(unittest.TestCase):
                 "three.clock", "clock.getdelta", "clock.getelapsedtime",
                 "pcfsoftshadowmap", "three/examples/jsm/",
                 "clientx / canvas.clientwidth", "clienty / canvas.clientheight",
+                "setsize(canvas.clientwidth, canvas.clientheight)",
+                "document.body.style.cursor", "let theta = 0",
             ),
         }
         for stack, tokens in forbidden.items():
