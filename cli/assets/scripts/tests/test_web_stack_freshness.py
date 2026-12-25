@@ -141,6 +141,10 @@ class TestWebStackFreshness(unittest.TestCase):
             ("nextjs", "Next.js 16 request interception proxy"): "proxy",
             ("html-tailwind", "Tailwind 4 CSS-first source detection"): "source",
             ("react", "React Effect Event latest values inside an Effect"): "effect event",
+            ("astro", "import local files"): "import.meta.glob",
+            ("astro", "content collection schema"): "collection schemas",
+            ("laravel", "tailwind blade classes"): "@source",
+            ("laravel", "dark mode toggle"): "dark mode",
         }
         for (stack, query), expected in cases.items():
             with self.subTest(stack=stack):
@@ -187,8 +191,9 @@ class TestWebStackFreshness(unittest.TestCase):
             "nuxt-ui": ("#cell-status", "sortable: true", "v-model:content"),
             "astro": (
                 "output: 'hybrid'", "viewtransitions", "@astrojs/tailwind",
-                "astro add prefetch",
+                "astro add prefetch", "astro.glob", "definecollection({ schema",
             ),
+            "laravel": ("content: [", "darkmode:"),
         }
         for stack, tokens in forbidden.items():
             for row in _rows(stack):
