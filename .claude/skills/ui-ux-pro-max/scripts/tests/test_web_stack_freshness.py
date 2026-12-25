@@ -136,6 +136,32 @@ class TestWebStackFreshness(unittest.TestCase):
         self.assertEqual(result["count"], 0)
         self.assertEqual(result["results"], [])
 
+    def test_astro_examples_work_in_a_build(self):
+        # Short queries sit closest to the score floor: a longer row loses them.
+        cases = {
+            # On demand, Astro.url is the request's address, query string included.
+            "canonical": ("Use canonical URLs", "new URL(Astro.url.pathname, Astro.site)"),
+            # Without crossorigin the browser ignores the preload and asks again.
+            "font": ("Preload critical assets", 'href="/font.woff2" as="font" '
+                     'type="font/woff2" crossorigin>'),
+            # Astro 7 does not install the processor that runs remark plugins.
+            "toc": ("Configure markdown plugins", "processor: unified({ remarkPlugins:"),
+            # prefetch: true alone only covers links with data-astro-prefetch.
+            "prefetch": ("Configure built-in prefetch", "prefetchAll: true"),
+            # Unchanged.
+            "sitemap": ("Generate sitemap", "npx astro add sitemap"),
+        }
+        for query, (guideline, expected) in cases.items():
+            with self.subTest(query=query):
+                results = search_stack(query, "astro", max_results=1)["results"]
+                self.assertEqual([row["Guideline"] for row in results], [guideline])
+                self.assertIn(expected, results[0]["Code Good"])
+        # The longer canonical example must stay among the default results for SEO,
+        # and name the setting without which Astro.site is undefined.
+        rows = {row["Guideline"]: row for row in search_stack("seo", "astro")["results"]}
+        self.assertIn("Use canonical URLs", rows)
+        self.assertIn("Set site in astro.config", rows["Use canonical URLs"]["Do"])
+
     def test_current_high_drift_queries_return_current_contracts(self):
         cases = {
             ("nextjs", "Next.js 16 request interception proxy"): "proxy",
