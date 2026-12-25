@@ -2,6 +2,7 @@
 """Semantic quality contracts for the core UI/UX datasets."""
 
 import csv
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -10,7 +11,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = SCRIPTS_DIR.parent / "data"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
-from core import search  # noqa: E402
+from core import search, search_stack  # noqa: E402
 from validate_data import (  # noqa: E402
     CHART_NON_COLOR_GUIDANCE,
     CHART_RISKS,
@@ -98,6 +99,30 @@ class TestAccessibilityGuidance(unittest.TestCase):
                     "reduced-motion" in text or "user-controlled" in text,
                     "every motion recipe needs an explicit opt-out",
                 )
+
+    def test_tailwind_animation_example_opts_out_under_reduced_motion(self):
+        row = search_stack("animate", "html-tailwind", max_results=1)["results"][0]
+        self.assertEqual(row["Guideline"], "Use Tailwind animate utilities")
+        self.assertIn("do not respect reduced-motion", row["Description"])
+        self.assertEqual(row["Code Good"], "animate-pulse motion-reduce:animate-none")
+
+    def test_keyboard_navigation_does_not_recommend_positive_tabindex(self):
+        row = search("keyboard navigation", domain="ux", max_results=1)["results"][0]
+        self.assertEqual(row["Issue"], "Keyboard Navigation")
+        self.assertIn("DOM order matches visual order", row["Code Example Good"])
+        self.assertIn("tabIndex={1} or higher", row["Code Example Bad"])
+
+
+class TestStyleCssValues(unittest.TestCase):
+    def test_css_functions_have_comma_separated_arguments(self):
+        argument_counts = {"clamp": 3, "repeat": 2, "cubic-bezier": 4}
+        for row in read_rows("styles.csv"):
+            for column, value in row.items():
+                for name, arguments in re.findall(
+                        r"\b(clamp|repeat|cubic-bezier)\(([^()]*)\)", value):
+                    with self.subTest(row=row["No"], column=column, function=name):
+                        self.assertEqual(
+                            len(arguments.split(",")), argument_counts[name], arguments)
 
 
 class TestChartsTypographyAndIcons(unittest.TestCase):
