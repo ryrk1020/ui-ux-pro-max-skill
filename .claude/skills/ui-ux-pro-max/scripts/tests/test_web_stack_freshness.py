@@ -131,6 +131,21 @@ class TestWebStackFreshness(unittest.TestCase):
                     "deprecated", {row["Status"] for row in result["results"]}
                 )
 
+    def test_tailwind_container_query_example_puts_the_variant_on_a_child(self):
+        row = search_stack("container queries", "html-tailwind", max_results=1)["results"][0]
+        self.assertEqual(row["Guideline"], "Container queries")
+        # An element is not its own query container: @lg belongs below @container.
+        classes = [value.split() for value in
+                   re.findall(r"class='([^']*)'", row["Code Good"])]
+        self.assertEqual(classes, [["@container"], ["grid", "@lg:grid-cols-2"]])
+
+        # Words in the example are searchable: it must not take over other queries.
+        for query, guideline in (("grid", "Grid gaps"),
+                                 ("center a div", "Flexbox alignment")):
+            with self.subTest(query=query):
+                row = search_stack(query, "html-tailwind", max_results=1)["results"][0]
+                self.assertEqual(row["Guideline"], guideline)
+
     def test_old_major_without_curated_legacy_guidance_abstains(self):
         result = search_stack("Astro 5 content collections", "astro")
         self.assertEqual(result["count"], 0)
