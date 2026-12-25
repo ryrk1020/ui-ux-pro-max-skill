@@ -66,6 +66,25 @@ class TestNativeDesktopStackFreshness(unittest.TestCase):
                 ).casefold()
                 self.assertIn(expected, recommended)
 
+    def test_flutter_examples_hold_up_in_a_running_app(self):
+        # A future created in build restarts on every rebuild, primaryColor is the
+        # page color in a dark ColorScheme, and Text already applies the TextScaler.
+        # TextScaler.scale takes a font size, so a box grows by the ratio of its text.
+        cases = {
+            "fetch data": ("Use FutureBuilder", "data = fetchData() in initState"),
+            "initState": ("Use FutureBuilder", "FutureBuilder(future: data)"),
+            "theme colors": ("Use ThemeData", "Theme.of(context).colorScheme.primary"),
+            "large fonts": ("Support large fonts", "SizedBox(height: 48 * scaler.scale(14) / 14)"),
+            "font size accessibility": ("Support large fonts", "MediaQuery.textScalerOf(context)"),
+            "stream": ("Use StreamBuilder", "StreamBuilder(stream: myStream)"),
+        }
+        for query, (guideline, example) in cases.items():
+            with self.subTest(query=query):
+                result = search_stack(query, "flutter", max_results=1)
+                self.assertEqual(result["count"], 1)
+                self.assertEqual(result["results"][0]["Guideline"], guideline)
+                self.assertIn(example, result["results"][0]["Code Good"])
+
     def test_windows_current_and_maintenance_lanes_are_visible(self):
         current = search_stack("new Windows desktop app Windows App SDK", "winui")
         legacy = search_stack("UWP maintenance x:Bind migration", "uwp")
