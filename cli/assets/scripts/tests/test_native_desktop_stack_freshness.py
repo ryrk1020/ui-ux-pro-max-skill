@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Freshness and migration contracts for native, desktop, and 3D stacks."""
 
+import ast
 import csv
 import sys
 import unittest
@@ -149,6 +150,28 @@ class TestNativeDesktopStackFreshness(unittest.TestCase):
                 ).casefold()
                 self.assertIn(expected, recommended)
 
+    def test_pyside6_recommended_examples_are_python_code(self):
+        for row in _rows("pyside6-qss"):
+            with self.subTest(row=row["No"]):
+                try:
+                    statements = ast.parse(row["Code Good"]).body
+                except SyntaxError:
+                    statements = []
+                self.assertTrue(statements, row["Code Good"])
+
+    def test_pyside6_search_labels_the_right_example_as_good(self):
+        cases = {
+            "confirm dialog": "box.setDefaultButton(cancel_btn)",
+            "content-sized vertical widgets":
+                "widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)",
+        }
+        for query, example in cases.items():
+            with self.subTest(query=query):
+                result = search_stack(query, "pyside6-qss", max_results=1)
+                self.assertEqual(result["count"], 1)
+                self.assertIn(example, result["results"][0]["Code Good"])
+                self.assertNotIn(example, result["results"][0]["Code Bad"])
+
     def test_deprecated_symbols_are_not_recommended_by_current_rows(self):
         forbidden = {
             "react-native": ("hermes_enabled",),
@@ -163,6 +186,11 @@ class TestNativeDesktopStackFreshness(unittest.TestCase):
                 "three.clock", "clock.getdelta", "clock.getelapsedtime",
                 "pcfsoftshadowmap", "three/examples/jsm/",
                 "clientx / canvas.clientwidth", "clienty / canvas.clientheight",
+            ),
+            "pyside6-qss": (
+                "qconfig.theme,", "setthemecolor(themecolor.", "_anim.isrunning",
+                "setfontsize", "main.setstretch", "spin.setvalidator",
+                "thread.finished.connect(thread.quit)",
             ),
         }
         for stack, tokens in forbidden.items():
