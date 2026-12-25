@@ -2,6 +2,7 @@
 """Freshness and migration contracts for native, desktop, and 3D stacks."""
 
 import csv
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -80,6 +81,33 @@ class TestNativeDesktopStackFreshness(unittest.TestCase):
             "uwp", max_results=1,
         )
         self.assertEqual("Prefer WinUI 3 for new projects", successor["results"][0]["Guideline"])
+
+    def test_xaml_examples_load(self):
+        # Transitions has no default collection to add to, so a bare transition
+        # throws. x:Load requires an x:Name on the same element.
+        bare_transition = re.compile(r"\.Transitions>(?!<Transitions>)<\w")
+        unnamed_x_load = re.compile(r"<(?![^>]*x:Name=)[^>]*\sx:Load=")
+        for stack, broken in (("avalonia", bare_transition),
+                              ("winui", unnamed_x_load), ("uwp", unnamed_x_load)):
+            for row in _rows(stack):
+                with self.subTest(stack=stack, row=row["No"]):
+                    self.assertNotRegex(row["Code Good"], broken)
+
+    def test_search_returns_working_xaml_examples(self):
+        cases = {
+            ("avalonia", "keyframe animations"): '<KeyFrame Cue="0%">',
+            ("avalonia", "implicit animations"): "<Transitions><TransformOperationsTransition",
+            ("avalonia", "test converters"):
+                "Convert(true, typeof(IBrush), null, CultureInfo.InvariantCulture)",
+            ("winui", "x:Load deferred loading"): 'x:Name="DetailsPanel" x:Load=',
+            ("uwp", "x:Load deferred elements"): 'x:Name="AdvancedPanel" x:Load=',
+            # Cycle would keep Tab inside the panel.
+            ("wpf", "keyboard navigation"): 'KeyboardNavigation.TabNavigation="Local"',
+        }
+        for (stack, query), expected in cases.items():
+            with self.subTest(stack=stack, query=query):
+                row = search_stack(query, stack, max_results=1)["results"][0]
+                self.assertIn(expected, row["Code Good"])
 
     def test_old_version_without_curated_rows_abstains(self):
         cases = {
