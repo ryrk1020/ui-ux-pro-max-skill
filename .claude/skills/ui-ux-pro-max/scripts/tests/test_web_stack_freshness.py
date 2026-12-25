@@ -150,6 +150,37 @@ class TestWebStackFreshness(unittest.TestCase):
                 self.assertEqual(row["Status"], "active")
                 self.assertIn(expected, row["Guideline"].casefold())
 
+    def test_vue_and_nuxt_examples_work_when_copied(self):
+        cases = {
+            # Vue ignores what a watchEffect callback returns.
+            ("vue", "watcher cleanup"): ("Do", "Pass cleanup to onCleanup"),
+            # A list memoized by id alone never shows an edited item.
+            ("vue", "list performance"): ("Code Good", "[item.name, item.id === selected]"),
+            # ref<T>(null) does not type-check in strict mode.
+            ("vue", "template ref"): ("Code Good", "ref<HTMLInputElement | null>(null)"),
+            # Turning enabled on does not send the request.
+            ("nuxtjs", "useFetch enabled"): ("Code Good", "watch: [userId]"),
+            # Without a height UTable renders every row.
+            ("nuxt-ui", "large table"): ("Code Good", 'virtualize class="h-96"'),
+            # Nuxt UI 3 dropped the whenever option and ignores it.
+            ("nuxt-ui", "keyboard shortcut"): ("Code Good", "isFormValid.value ? submit : null"),
+        }
+        for (stack, query), (field, expected) in cases.items():
+            with self.subTest(stack=stack, query=query):
+                row = search_stack(query, stack, max_results=1)["results"][0]
+                self.assertIn(expected, row[field])
+
+        # theme.colors replaces the default list: a missing name loses its styles.
+        row = search_stack("semantic colors", "nuxt-ui", max_results=1)["results"][0]
+        for color in ("primary", "secondary", "tertiary", "info", "success",
+                      "warning", "error"):
+            with self.subTest(color=color):
+                self.assertIn(f"'{color}'", row["Code Good"])
+
+        # This example already registered its cleanup correctly.
+        row = search_stack("watcher cleanup", "vue", max_results=1)["results"][0]
+        self.assertIn("(onCleanup) => { onCleanup(unsub) }", row["Code Good"])
+
     def test_rsc_security_floor_excludes_releases_with_a_known_rce(self):
         # First releases without GHSA-xqc2-xf4c-x3h3, per minor line.
         patched = {"19.0": 9, "19.1": 10, "19.2": 9, "19.3": 1}
