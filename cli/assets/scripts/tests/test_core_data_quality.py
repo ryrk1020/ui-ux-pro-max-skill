@@ -2,6 +2,7 @@
 """Semantic quality contracts for the core UI/UX datasets."""
 
 import csv
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -184,6 +185,38 @@ class TestChartsTypographyAndIcons(unittest.TestCase):
 
 
 class TestCurrentReactGuidance(unittest.TestCase):
+    def test_react_examples_keep_required_parts(self):
+        stack = {row["Guideline"]: row for row in read_rows("stacks/react.csv")}
+        performance = {row["Issue"]: row for row in read_rows("react-performance.csv")}
+        cases = (
+            # Without a dependency array the Effect subscribes again on every render.
+            (stack["Clean up effects"]["Code Good"], "return unsub; }, [])"),
+            # A handler is a function; ChangeEvent is only its argument.
+            (stack["Type event handlers"]["Code Good"],
+             "(e: React.ChangeEvent<HTMLInputElement>) => void"),
+            # React does not treat updates after an await as part of the transition.
+            (stack["Use Actions with async startTransition"]["Code Good"],
+             "await save(); startTransition(() => setState(next))"),
+            # await needs an async method.
+            (performance["Dependency Parallelization"]["Code Example Good"],
+             "async profile()"),
+            # A room change must remove the listener of the previous room.
+            (performance["Effect Events"]["Code Example Good"],
+             "return () => connection.off('connected', onConnected) }, [roomId])"),
+        )
+        for example, expected in cases:
+            with self.subTest(expected=expected):
+                self.assertIn(expected, example)
+
+        # React 19 removed defaultProps for function components.
+        self.assertIn("ignores defaultProps",
+                      stack["Provide default props values"]["Description"])
+
+    def test_react_performance_loops_declare_their_variable(self):
+        for row in read_rows("react-performance.csv"):
+            with self.subTest(issue=row["Issue"]):
+                self.assertNotRegex(row["Code Example Good"], r"\bfor \(\w+ of ")
+
     def test_effect_event_is_scoped_and_community_use_latest_is_removed(self):
         rows = read_rows("react-performance.csv")
         effect_event = next(row for row in rows if row["Issue"] == "Effect Events")
