@@ -15,8 +15,26 @@ const cases = [
 const SEARCH_COMMAND_COUNT = 23;
 
 function extractSearchScriptPaths(content: string): string[] {
-  return [...content.matchAll(/^python3\s+(\S*search\.py)\b/gm)].map(match => match[1]);
+  return [...content.matchAll(/^python3\s+("[^"]*search\.py"|\S*search\.py)(?=\s)/gm)].map(match => match[1]);
 }
+
+// Global paths depend on the operating system: the tests expect the macOS and
+// Linux form unless they switch to win32.
+const { platform: realPlatform, env: { HOME, USERPROFILE } } = process;
+
+function setPlatform(platform: NodeJS.Platform): void {
+  Object.defineProperty(process, 'platform', { value: platform });
+}
+
+test.beforeEach(() => setPlatform('linux'));
+
+test.afterEach(() => {
+  setPlatform(realPlatform);
+  for (const [key, value] of Object.entries({ HOME, USERPROFILE })) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
 
 for (const [platform, localPath] of cases) {
   test(`${platform} renders project-root and global script paths`, async () => {
@@ -33,6 +51,30 @@ for (const [platform, localPath] of cases) {
     expect(globalPaths).toHaveLength(SEARCH_COMMAND_COUNT);
     expect(new Set(globalPaths)).toEqual(new Set([`~/${localPath}`]));
     expect(globalContent).not.toContain('{{SCRIPT_PATH}}');
+  });
+}
+
+for (const [platform, globalPath] of [
+  ['gemini', '.gemini/skills/ui-ux-pro-max/scripts/search.py'],
+  ['copilot', '.copilot/skills/ui-ux-pro-max/scripts/search.py'],
+  ['amazonq', '.amazonq/skills/ui-ux-pro-max/scripts/search.py'],
+] as const) {
+  test(`${platform} renders the quoted home folder instead of ~ in global paths on Windows`, async () => {
+    setPlatform('win32');
+    // os.homedir() reads HOME on POSIX and USERPROFILE on Windows. `$&` would
+    // insert the placeholder again if it reached String.replace() as a pattern.
+    process.env.HOME = process.env.USERPROFILE = 'C:\\Users\\Zoë $& Doe';
+    const config = await loadPlatformConfig(platform);
+
+    const globalPaths = extractSearchScriptPaths(await renderSkillFile(config, true));
+    expect(globalPaths).toHaveLength(SEARCH_COMMAND_COUNT);
+    expect(new Set(globalPaths)).toEqual(new Set([`"C:/Users/Zoë $& Doe/${globalPath}"`]));
+
+    const localPaths = extractSearchScriptPaths(await renderSkillFile(config));
+    expect(localPaths).toHaveLength(SEARCH_COMMAND_COUNT);
+    expect(new Set(localPaths)).toEqual(
+      new Set([`${config.folderStructure.root}/${config.scriptPath}`])
+    );
   });
 }
 

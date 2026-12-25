@@ -170,8 +170,19 @@ function applyQuickReferenceVariants(content: string, includeQuickReference: boo
 }
 
 /**
+ * search.py of a global install, as written in the generated commands.
+ * cmd.exe and PowerShell before 7.6 pass `~` to Python unexpanded, so Windows
+ * gets the full path: quoted because user names may contain spaces, and with
+ * forward slashes so that it also works in Git Bash.
+ */
+function globalScriptPath(rootedScriptPath: string): string {
+  if (process.platform !== 'win32') return `~/${rootedScriptPath}`;
+  return `"${join(homedir(), rootedScriptPath).replace(/\\/g, '/')}"`;
+}
+
+/**
  * Render skill file content from template
- * When isGlobal=true, rewrites script paths to use ~/{root}/ prefix
+ * When isGlobal=true, anchors script paths at the user's home directory
  */
 export async function renderSkillFile(config: PlatformConfig, isGlobal = false): Promise<string> {
   // Load base template
@@ -189,7 +200,7 @@ export async function renderSkillFile(config: PlatformConfig, isGlobal = false):
   // global installs need the same path anchored at the user's home directory.
   const rootedScriptPath = `${platformRoot(config, isGlobal)}/${config.scriptPath}`
     .replace(/\/{2,}/g, '/');
-  const commandScriptPath = isGlobal ? `~/${rootedScriptPath}` : rootedScriptPath;
+  const commandScriptPath = isGlobal ? globalScriptPath(rootedScriptPath) : rootedScriptPath;
 
   // Build the final content
   const frontmatter = renderFrontmatter(config.frontmatter);
@@ -201,7 +212,7 @@ export async function renderSkillFile(config: PlatformConfig, isGlobal = false):
   content = content
     .replace(/\{\{TITLE\}\}/g, config.title)
     .replace(/\{\{DESCRIPTION\}\}/g, config.description)
-    .replace(/\{\{SCRIPT_PATH\}\}/g, commandScriptPath)
+    .replace(/\{\{SCRIPT_PATH\}\}/g, () => commandScriptPath) // a user name may contain `$`
     .replace(/\{\{SKILL_OR_WORKFLOW\}\}/g, config.skillOrWorkflow)
     .replace(/\{\{QUICK_REFERENCE\}\}/g, quickRefWithNewline);
 

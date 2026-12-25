@@ -4,7 +4,8 @@
  *
  * Packs `cli/` via `npm pack`, installs the resulting tarball into a fresh
  * temporary prefix, verifies `uipro --version` and `uipro init --ai codex`,
- * and runs a real search through the installed Python script.
+ * runs a real search through the installed Python script, and runs a command of
+ * a global install in the shells assistants use.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -121,7 +122,7 @@ try {
   mkdirSync(installDir, { recursive: true });
   mkdirSync(projectDir, { recursive: true });
 
-  console.log('1/4 Packing npm tarball...');
+  console.log('1/5 Packing npm tarball...');
   runNpm(['pack', '--pack-destination', packDir], { cwd: CLI_DIR });
   const tarballs = readdirSync(packDir).filter((name) => name.endsWith('.tgz'));
   if (tarballs.length !== 1) {
@@ -129,7 +130,7 @@ try {
   }
   const tarballPath = join(packDir, tarballs[0]);
 
-  console.log(`2/4 Installing ${tarballs[0]} into isolated prefix...`);
+  console.log(`2/5 Installing ${tarballs[0]} into isolated prefix...`);
   runNpm(['install', '--no-audit', '--no-fund', '--prefix', installDir, tarballPath], {
     cwd: workRoot,
   });
@@ -139,16 +140,16 @@ try {
   assertNonEmptyFile(uiproPath, 'installed uipro binary');
   const isolatedEnv = envWithBinDir(binDir);
 
-  const runUipro = (args) =>
+  const runUipro = (args, env = isolatedEnv) =>
     IS_WINDOWS
       ? runCommand(
           process.env.ComSpec || 'cmd.exe',
           ['/d', '/s', '/c', 'uipro', ...args],
-          { cwd: projectDir, env: isolatedEnv }
+          { cwd: projectDir, env }
         )
-      : runCommand(uiproPath, args, { cwd: projectDir, env: isolatedEnv });
+      : runCommand(uiproPath, args, { cwd: projectDir, env });
 
-  console.log('3/4 Running uipro --version and uipro init --ai codex...');
+  console.log('3/5 Running uipro --version and uipro init --ai codex...');
   const versionResult = runUipro(['--version']);
   const reportedVersion = versionResult.stdout.trim();
   if (reportedVersion !== expectedVersion) {
@@ -168,7 +169,7 @@ try {
   assertNonEmptyFile(join(skillRoot, 'data', 'products.csv'), 'installed products.csv');
   assertNonEmptyFile(join(skillRoot, 'data', 'styles.csv'), 'installed styles.csv');
 
-  console.log('4/4 Running search via installed Python script...');
+  console.log('4/5 Running search via installed Python script...');
   const searchResult = runCommand(
     pythonCmd,
     [searchScript, 'analytics dashboard', '--domain', 'product', '--json'],
@@ -183,6 +184,23 @@ try {
   }
   if (!Array.isArray(payload.results) || payload.results.length === 0) {
     fail('Installed search.py returned zero product results for "analytics dashboard".', searchResult.stdout);
+  }
+
+  console.log('5/5 Running a documented search command of a global install...');
+  // The space is deliberate: Windows user names often contain one.
+  const homeDir = join(workRoot, 'Jane Doe');
+  mkdirSync(homeDir);
+  const globalEnv = { ...isolatedEnv, HOME: homeDir, USERPROFILE: homeDir };
+  runUipro(['init', '--ai', 'codex', '--global'], globalEnv);
+
+  const globalSkillFile = join(homeDir, '.agents', 'skills', 'ui-ux-pro-max', 'SKILL.md');
+  assertNonEmptyFile(globalSkillFile, 'globally installed Codex SKILL.md');
+  const documented = readFileSync(globalSkillFile, 'utf-8').match(/^python3 (.+ --domain style)$/m);
+  if (!documented) {
+    fail('Globally installed SKILL.md has no "--domain style" search command.');
+  }
+  for (const shell of IS_WINDOWS ? ['cmd.exe', 'powershell.exe'] : ['/bin/sh']) {
+    runCommand(`${pythonCmd} ${documented[1]}`, [], { cwd: projectDir, env: globalEnv, shell });
   }
 
   console.log(
