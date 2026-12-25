@@ -2,6 +2,7 @@
 """Freshness and migration contracts for native, desktop, and 3D stacks."""
 
 import csv
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -19,6 +20,11 @@ STACKS = {
     "react-native", "flutter", "swiftui", "jetpack-compose", "avalonia",
     "uwp", "winui", "wpf", "uno", "javafx", "threejs", "laravel",
 }
+MISSING_COMMA = re.compile(
+    r"'[^',]*' (?:['\[($\d]|\w+[(:])"  # 'home' ['id' => 1]
+    r"|\w+: ['\w]+ \w+:"  # top: 10 bottom: 10
+    r"|\(\w+ '"  # (context '/home')
+)
 
 
 def _rows(stack):
@@ -175,6 +181,30 @@ class TestNativeDesktopStackFreshness(unittest.TestCase):
                 for token in tokens:
                     with self.subTest(stack=stack, row=row["No"], token=token):
                         self.assertNotIn(token, recommended)
+
+    def test_code_examples_have_commas_between_values(self):
+        for stack in ("laravel", "flutter", "react-native", "shadcn", "swiftui"):
+            for row in _rows(stack):
+                for field in ("Do", "Code Good", "Code Bad"):
+                    with self.subTest(stack=stack, row=row["No"], field=field):
+                        self.assertNotRegex(row[field], MISSING_COMMA)
+
+    def test_search_returns_complete_code_examples(self):
+        # Missing punctuation that MISSING_COMMA has no shape for.
+        cases = {
+            ("laravel", "variant logic match expression", "Code Good"): "}; }",
+            ("flutter", "keep widgets small", "Code Good"): "[Header(), Content()]",
+            ("flutter", "responsive layout builder", "Code Good"): "(context, constraints)",
+            ("flutter", "use named routes", "Code Bad"): "(context, MaterialPageRoute())",
+            ("react-native", "useReducer complex state", "Code Good"): "(reducer, initialState)",
+            ("shadcn", "create custom components", "Code Good"): 'cn("base", className)',
+            ("shadcn", "import components individually", "Code Bad"): "{ Button, Card, Dialog }",
+            ("swiftui", "equatable views", "Code Good"): "View, Equatable",
+        }
+        for (stack, query, field), expected in cases.items():
+            with self.subTest(stack=stack, query=query, field=field):
+                row = search_stack(query, stack, max_results=1)["results"][0]
+                self.assertIn(expected, row[field])
 
 
 if __name__ == "__main__":
