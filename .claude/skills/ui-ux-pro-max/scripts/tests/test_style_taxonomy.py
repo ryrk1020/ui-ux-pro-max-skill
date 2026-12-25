@@ -61,6 +61,39 @@ class TestStyleTaxonomy(unittest.TestCase):
                         )
                         self.assertEqual(expected_id, result["results"][0]["Style ID"])
 
+    def test_everyday_word_forms_find_the_style(self):
+        expected = {
+            "minimalist website": "minimalism-and-swiss-style",
+            "minimalist dashboard": "minimalism-and-swiss-style",
+            "neumorphic button": "neumorphism",
+            "glassmorphic card": "glassmorphism",
+            "brutalist website": "brutalism",
+            "brutalist style": "brutalism",
+            "claymorphic app": "claymorphism",
+            "skeuomorphic": "skeuomorphism",
+            "neobrutalism": "neubrutalism",
+            "neo-brutalism": "neubrutalism",
+            "neo brutalist landing page": "neubrutalism",
+            "maximalist poster": "gen-z-chaos-maximalism",
+        }
+        for query, style_id in expected.items():
+            with self.subTest(query=query):
+                results = search(query, "style")["results"]
+                self.assertEqual([style_id], [row["Style ID"] for row in results[:1]])
+
+    def test_everyday_word_forms_keep_other_named_styles(self):
+        expected = {
+            "brutalism": "brutalism",
+            "minimal brutalism": "brutalism",
+            "neo brutalism mobile app": "neo-brutalism-mobile",
+            "minimalist monochrome": "minimalist-monochrome",
+            "minimalist cyberpunk": "cyberpunk-ui",
+            "glassmorphic bento grid": "bento-box-grid",
+        }
+        for query, style_id in expected.items():
+            with self.subTest(query=query):
+                self.assertEqual(style_id, search(query, "style")["results"][0]["Style ID"])
+
     def test_deprecated_rows_never_appear_in_generic_results(self):
         for query in ("modern interface", "marketing page", "trust design"):
             with self.subTest(query=query):
