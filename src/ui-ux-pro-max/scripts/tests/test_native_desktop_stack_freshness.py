@@ -55,6 +55,14 @@ class TestNativeDesktopStackFreshness(unittest.TestCase):
             ("flutter", "predictive back result callback"): "onpopinvokedwithresult",
             ("flutter", "accessible nonlinear text scaling"): "textscaler",
             ("swiftui", "multicolumn navigation sidebar detail"): "navigationsplitview",
+            # navigate() takes a route name as its type argument, not the param list.
+            ("react-native", "typed navigation"):
+                "nativestackscreenprops<rootstackparamlist, 'details'>",
+            ("react-native", "UI thread animation"): "scheduleonui(() => {})",
+            ("swiftui", "modifier order"): "padding before background",
+            ("swiftui", "conditional modifiers"): "same view with the condition inside",
+            ("swiftui", "spring animation"): ".animation(.easeinout, value: isexpanded)",
+            ("swiftui", "animate state changes"): "withanimation {",
         }
         for (stack, query), expected in cases.items():
             with self.subTest(stack=stack):
@@ -125,6 +133,10 @@ class TestNativeDesktopStackFreshness(unittest.TestCase):
             ("flutter", "TextScaler"): "large fonts",
             ("threejs", "outputColorSpace"): "Color Space",
             ("threejs", "outputEncoding"): "Color Space",
+            ("react-native", "scheduleOnUI"): "Run on UI thread",
+            ("react-native", "runOnUI"): "Run on UI thread",
+            ("swiftui", "foregroundStyle"): "conditional modifiers",
+            ("swiftui", "foregroundColor"): "conditional modifiers",
         }
         for (stack, query), guideline in cases.items():
             with self.subTest(stack=stack, query=query):
@@ -151,9 +163,12 @@ class TestNativeDesktopStackFreshness(unittest.TestCase):
 
     def test_deprecated_symbols_are_not_recommended_by_current_rows(self):
         forbidden = {
-            "react-native": ("hermes_enabled",),
+            "react-native": ("hermes_enabled", "runonui("),
             "flutter": ("willpopscope", "onpopinvoked:", "textscalefactor"),
-            "swiftui": ("navigationview", "presentationmode"),
+            "swiftui": (
+                "navigationview", "presentationmode", "foregroundcolor(",
+                ".animation(.easeinout)", ".animation(.spring())",
+            ),
             "winui": ("dispatcher.runasync", "system.windows"),
             "uno": ("system.windows", 'requestedtheme="default"'),
             "javafx": ("fxpermission", "javadoc/21"),
