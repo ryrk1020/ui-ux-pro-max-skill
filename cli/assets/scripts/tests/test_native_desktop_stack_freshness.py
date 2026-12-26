@@ -132,6 +132,31 @@ class TestNativeDesktopStackFreshness(unittest.TestCase):
                 self.assertEqual(result["count"], 1)
                 self.assertIn(guideline.casefold(), result["results"][0]["Guideline"].casefold())
 
+    def test_code_examples_have_commas_between_values(self):
+        # top: 10 bottom: 10 | '...' (tester) | (context '/home')
+        missing_comma = r"\w+: ['\w]+ \w+:|' \(|\(\w+ '"
+        for stack in ("flutter", "react-native", "shadcn", "swiftui"):
+            for row in _rows(stack):
+                for field in ("Code Good", "Code Bad"):
+                    with self.subTest(stack=stack, row=row["No"], field=field):
+                        self.assertNotRegex(row[field], missing_comma)
+
+    def test_search_returns_code_examples_with_commas(self):
+        # Forms of a missing comma that the pattern above does not match.
+        cases = {
+            ("flutter", "keep widgets small", "Code Good"): "[Header(), Content()]",
+            ("flutter", "responsive layout builder", "Code Good"): "(context, constraints)",
+            ("flutter", "use named routes", "Code Bad"): "(context, MaterialPageRoute())",
+            ("react-native", "useReducer complex state", "Code Good"): "(reducer, initialState)",
+            ("shadcn", "create custom components", "Code Good"): 'cn("base", className)',
+            ("shadcn", "import components individually", "Code Bad"): "{ Button, Card, Dialog }",
+            ("swiftui", "equatable views", "Code Good"): "View, Equatable",
+        }
+        for (stack, query, field), expected in cases.items():
+            with self.subTest(stack=stack, query=query, field=field):
+                row = search_stack(query, stack, max_results=1)["results"][0]
+                self.assertIn(expected, row[field])
+
     def test_current_threejs_uses_supported_module_and_color_apis(self):
         cases = {
             "Three.js current OrbitControls addon import": "three/addons/",
