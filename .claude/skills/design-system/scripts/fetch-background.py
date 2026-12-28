@@ -269,6 +269,11 @@ def generate_css_for_background(result: dict, slide_class: str = '.slide-with-bg
     background-image: url('{result['url']}');
     background-size: cover;
     background-position: center;
+    isolation: isolate;
+}}
+
+/* Only a fallback: a position set by the deck's own slide rule wins */
+:where({slide_class}) {{
     position: relative;
 }}
 
@@ -276,12 +281,8 @@ def generate_css_for_background(result: dict, slide_class: str = '.slide-with-bg
     content: '';
     position: absolute;
     inset: 0;
+    z-index: -1;
     background: {result['overlay']};
-}}
-
-{slide_class} .content {{
-    position: relative;
-    z-index: 1;
 }}
 
 /* {result.get('attribution', 'Pexels')} - {result.get('search_url', '')} */
