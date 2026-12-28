@@ -673,9 +673,10 @@ Les modifications de l'environnement du shell ne s'appliquent qu'aux programmes 
 
 ### `uipro: unknown command 'uninstall'` ou `unknown command 'update'`
 
-Votre version installée de `ui-ux-pro-max-cli` est obsolète. Mettez-la à jour et réessayez :
+Votre version installée de `uipro-cli` est obsolète. Mettez-la à jour et réessayez :
 
 ```bash
+npm uninstall -g uipro-cli
 npm install -g ui-ux-pro-max-cli@latest
 uipro uninstall
 ```

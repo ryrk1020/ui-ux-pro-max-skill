@@ -647,9 +647,10 @@ Shell mühit dəyişiklikləri yalnız həmin shell-dən başladılan proqramlar
 
 ### `uipro: unknown command 'uninstall'` və ya `unknown command 'update'`
 
-Quraşdırılmış `ui-ux-pro-max-cli` versiyanız köhnədir. Yeniləyin və yenidən cəhd edin:
+Quraşdırılmış `uipro-cli` versiyanız köhnədir. Yeniləyin və yenidən cəhd edin:
 
 ```bash
+npm uninstall -g uipro-cli
 npm install -g ui-ux-pro-max-cli@latest
 uipro uninstall
 ```

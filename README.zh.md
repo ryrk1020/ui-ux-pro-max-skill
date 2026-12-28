@@ -738,9 +738,10 @@ Shell 环境变量仅对该终端新启动的程序生效，因此设置后请�
 
 ### `uipro: unknown command 'uninstall'` 或 `unknown command 'update'`
 
-你安装的 `ui-ux-pro-max-cli` 版本已过时。请更新后重试：
+你安装的 `uipro-cli` 版本已过时。请更新后重试：
 
 ```bash
+npm uninstall -g uipro-cli
 npm install -g ui-ux-pro-max-cli@latest
 uipro uninstall
 ```

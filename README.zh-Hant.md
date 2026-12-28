@@ -706,9 +706,10 @@ Shell 環境的變更只會套用至從該 Shell 啟動的程式，因此設定�
 
 ### `uipro: unknown command 'uninstall'` 或 `unknown command 'update'`
 
-你安裝的 `ui-ux-pro-max-cli` 版本已過時。請更新後重試：
+你安裝的 `uipro-cli` 版本已過時。請更新後重試：
 
 ```bash
+npm uninstall -g uipro-cli
 npm install -g ui-ux-pro-max-cli@latest
 uipro uninstall
 ```

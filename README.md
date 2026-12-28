@@ -316,7 +316,7 @@ uipro init --ai universal   # Universal / Agent Standard (.agents/skills/)
 uipro init --ai all         # All assistants
 ```
 
-The npm package is `ui-ux-pro-max-cli`; it still installs the `uipro` command. Older `uipro-cli` releases are stale and should not be used for current assets.
+The npm package is `ui-ux-pro-max-cli`; it still installs the `uipro` command. Older `uipro-cli` releases are stale and should not be used for current assets. If you still have `uipro-cli` installed, run `npm uninstall -g uipro-cli` before installing the new package; otherwise npm stops with `EEXIST`.
 
 ### Global Install (Available for All Projects)
 
@@ -761,14 +761,16 @@ claude
 
 Shell environment changes only apply to programs launched from that shell, so restart Claude Code after setting the variable. Claude Code clamps values above the active model's output limit; model and provider caps vary. Increasing this value can also increase latency and usage, and reduces the effective context available before auto-compaction. See the official [Claude Code environment-variable reference](https://code.claude.com/docs/en/env-vars#variables).
 
-### `uipro: unknown command 'uninstall'` or `unknown command 'update'`
+### `uipro: unknown command 'uninstall'` or `unknown option '--global'`
 
-Your installed version of `ui-ux-pro-max-cli` is outdated. Update it and retry:
+You are most likely still running the old `uipro-cli` package, or an outdated `ui-ux-pro-max-cli`. `uipro-cli` provides the same `uipro` command, so npm refuses to install `ui-ux-pro-max-cli` over it (`EEXIST`). Remove the old package first, then install the latest version and retry your command:
 
 ```bash
+npm uninstall -g uipro-cli
 npm install -g ui-ux-pro-max-cli@latest
-uipro uninstall
 ```
+
+To run a single command without changing your global install, use `npx ui-ux-pro-max-cli@latest <command>`, for example `npx ui-ux-pro-max-cli@latest uninstall`.
 
 ### `uipro uninstall` says "No installed AI skill directories detected"
 

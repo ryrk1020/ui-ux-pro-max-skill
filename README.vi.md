@@ -560,9 +560,10 @@ Workflow phát hành sử dụng `GITHUB_TOKEN` mặc định để tạo bản 
 
 ### `uipro: unknown command 'uninstall'` hoặc `unknown command 'update'`
 
-Phiên bản `ui-ux-pro-max-cli` đã cài của bạn đã cũ. Hãy cập nhật rồi thử lại:
+Phiên bản `uipro-cli` đã cài của bạn đã cũ. Hãy cập nhật rồi thử lại:
 
 ```bash
+npm uninstall -g uipro-cli
 npm install -g ui-ux-pro-max-cli@latest
 uipro uninstall
 ```

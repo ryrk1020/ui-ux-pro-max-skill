@@ -8,6 +8,8 @@ CLI to install UI/UX Pro Max skill for AI coding assistants.
 npm install -g ui-ux-pro-max-cli
 ```
 
+If the old `uipro-cli` package is still installed, run `npm uninstall -g uipro-cli` first. Both packages provide the `uipro` command, and npm stops with `EEXIST` otherwise.
+
 ## Usage
 
 ```bash

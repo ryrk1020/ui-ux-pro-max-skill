@@ -765,9 +765,10 @@ Kabuktaki ortam değişkeni değişiklikleri yalnızca o kabuktan başlatılan p
 
 ### `uipro: unknown command 'uninstall'` ya da `unknown command 'update'`
 
-Kurulu `ui-ux-pro-max-cli` sürümünüz eski. Güncelleyip tekrar deneyin:
+Kurulu `uipro-cli` sürümünüz eski. Güncelleyip tekrar deneyin:
 
 ```bash
+npm uninstall -g uipro-cli
 npm install -g ui-ux-pro-max-cli@latest
 uipro uninstall
 ```

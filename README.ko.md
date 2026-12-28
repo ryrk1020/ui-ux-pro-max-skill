@@ -548,9 +548,10 @@ gh run download "$run_id" --name "catalog-refresh-review-$run_id"
 
 ### `uipro: unknown command 'uninstall'` 또는 `unknown command 'update'`
 
-설치된 `ui-ux-pro-max-cli` 버전이 오래되었습니다. 업데이트한 후 다시 시도하세요.
+설치된 `uipro-cli` 버전이 오래되었습니다. 업데이트한 후 다시 시도하세요.
 
 ```bash
+npm uninstall -g uipro-cli
 npm install -g ui-ux-pro-max-cli@latest
 uipro uninstall
 ```

@@ -579,9 +579,10 @@ Workflow rilis menggunakan `GITHUB_TOKEN` default untuk rilis GitHub dan secret 
 
 ### `uipro: unknown command 'uninstall'` atau `unknown command 'update'`
 
-Versi `ui-ux-pro-max-cli` yang terinstal sudah usang. Perbarui lalu coba lagi:
+Versi `uipro-cli` yang terinstal sudah usang. Perbarui lalu coba lagi:
 
 ```bash
+npm uninstall -g uipro-cli
 npm install -g ui-ux-pro-max-cli@latest
 uipro uninstall
 ```

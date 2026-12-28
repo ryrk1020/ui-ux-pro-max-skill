@@ -747,9 +747,10 @@ claude
 
 ### `uipro: unknown command 'uninstall'` أو `unknown command 'update'`
 
-إصدار `ui-ux-pro-max-cli` المثبّت لديك قديم. حدّثه وأعد المحاولة:
+إصدار `uipro-cli` المثبّت لديك قديم. حدّثه وأعد المحاولة:
 
 ```bash
+npm uninstall -g uipro-cli
 npm install -g ui-ux-pro-max-cli@latest
 uipro uninstall
 ```

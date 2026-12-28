@@ -719,9 +719,10 @@ claude
 
 ### `uipro: unknown command 'uninstall'` або `unknown command 'update'`
 
-Установлена у вас версія `ui-ux-pro-max-cli` застаріла (невідома команда `uninstall` або `update`). Оновіть її та повторіть спробу:
+Установлена у вас версія `uipro-cli` застаріла (невідома команда `uninstall` або `update`). Оновіть її та повторіть спробу:
 
 ```bash
+npm uninstall -g uipro-cli
 npm install -g ui-ux-pro-max-cli@latest
 uipro uninstall
 ```
