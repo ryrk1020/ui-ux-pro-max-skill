@@ -142,6 +142,61 @@ def test_generate_batch_warns_when_truncated_after_some_icons(gen, tmp_path, cap
     assert "MAX_TOKENS" in capsys.readouterr().out
 
 
+def _saved_names(gen, monkeypatch, mode, folder, prompt, name=None):
+    """File names one batch or sizes run saves, checked to be on disk"""
+    monkeypatch.setattr(gen.time, "sleep", lambda seconds: None)
+    gen.genai.Client.return_value.models.generate_content.return_value = _response(
+        '<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>')
+    if mode == "batch":
+        saved = gen.generate_batch(prompt, 1, str(folder), name=name)
+    else:
+        saved = gen.generate_sizes(prompt, [16], output_dir=str(folder), name=name)
+    assert [Path(p).parent for p in saved] == [folder] and Path(saved[0]).exists()
+    return [Path(p).name for p in saved]
+
+
+both_modes = pytest.mark.parametrize("mode, end", [("batch", "_01.svg"), ("sizes", "_16px.svg")])
+
+
+@both_modes
+@pytest.mark.parametrize("prompts, slugs", [
+    (["arrow left", "Arrow  Right"], ["arrow_left", "arrow_right"]),
+    (["购物车", "用户组"], ["购物车", "用户组"]),
+    (["कि", "की"], ["कि", "की"]),
+    (["C++ logo", "C# logo"], ["c___logo", "c__logo"]),
+])
+def test_different_prompts_get_their_own_files(gen, monkeypatch, tmp_path, mode, end, prompts, slugs):
+    names = [_saved_names(gen, monkeypatch, mode, tmp_path, p)[0] for p in prompts]
+    assert names == [slug + end for slug in slugs]
+
+
+@both_modes
+@pytest.mark.parametrize("start", ["cloud with a small arrow " * 20, "购物车" * 100],
+                         ids=["words", "chinese"])
+def test_long_prompts_get_short_names_that_differ(gen, monkeypatch, tmp_path, mode, end, start):
+    names = [_saved_names(gen, monkeypatch, mode, tmp_path, start + tail)[0]
+             for tail in ("up", "down")]
+    assert names[0] != names[1]
+    assert all(len(name.encode("utf-8")) <= 80 + len(end) for name in names)
+
+
+@both_modes
+@pytest.mark.parametrize("prompt, name, slug", [
+    ("arrow left", "ArrowLeft", "ArrowLeft"),
+    ("house", "Nav Home", "Nav Home"),
+    ("Crane", None, "crane"),
+    ("abc\udcff", None, "abc_"),
+])
+def test_given_names_and_one_word_prompts_keep_their_file_name(
+        gen, monkeypatch, tmp_path, mode, end, prompt, name, slug):
+    assert _saved_names(gen, monkeypatch, mode, tmp_path, prompt, name) == [slug + end]
+
+
+@both_modes
+def test_name_with_a_slash_is_saved_in_the_output_folder(gen, monkeypatch, tmp_path, mode, end):
+    assert _saved_names(gen, monkeypatch, mode, tmp_path, "media", "play/pause") == ["play_pause" + end]
+
+
 def _run_main(gen, monkeypatch, *args):
     monkeypatch.setattr(sys, "argv", ["generate.py", *args])
     gen.main()

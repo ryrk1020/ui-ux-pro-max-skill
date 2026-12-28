@@ -15,6 +15,7 @@ Usage:
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -328,6 +329,25 @@ def generate_icon(prompt, style=None, category=None, name=None,
         return None
 
 
+# Keeps file names far below the 255-byte limit with style and size added.
+MAX_SLUG_BYTES = 80
+
+
+def _file_slug(prompt, name=None):
+    """Start of the file name: the name as typed, or else the whole prompt"""
+    if name:
+        # Windows allows none of these in a file name, other systems no "/"
+        return re.sub(r'[<>:"/\\|?*]', '_', name)
+    # Keep other scripts: as "_", all their words of equal length get the same name.
+    # Undecodable bytes (surrogates) cannot be written to a file name.
+    slug = re.sub(r'[^a-z0-9_\x80-\ud7ff\ue000-\U0010ffff-]', '_', '_'.join(prompt.lower().split()))
+    raw = slug.encode("utf-8")
+    if len(raw) > MAX_SLUG_BYTES:
+        digest = hashlib.sha1(raw).hexdigest()[:8]
+        slug = f"{raw[:MAX_SLUG_BYTES - 9].decode('utf-8', 'ignore')}-{digest}"
+    return slug
+
+
 def generate_batch(prompt, count, output_dir, style=None, color=None,
                    viewbox=24, name=None):
     """Generate multiple icon variations"""
@@ -383,7 +403,7 @@ def generate_batch(prompt, count, output_dir, style=None, color=None,
             return []
 
         results = []
-        slug = name or re.sub(r'[^a-zA-Z0-9_-]', '_', prompt.split()[0].lower())
+        slug = _file_slug(prompt, name)
         style_suffix = f"_{style}" if style else ""
 
         for i, svg_code in enumerate(svgs[:count]):
@@ -419,7 +439,7 @@ def generate_sizes(prompt, sizes, style=None, color=None, output_dir=None, name=
     os.makedirs(output_dir, exist_ok=True)
 
     results = []
-    slug = name or re.sub(r'[^a-zA-Z0-9_-]', '_', prompt.split()[0].lower())
+    slug = _file_slug(prompt, name)
     style_suffix = f"_{style}" if style else ""
 
     for size in sizes:
