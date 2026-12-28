@@ -232,31 +232,68 @@ class TestLocalBusinessProducts(unittest.TestCase):
             ("Bakery/Cafe", ("coffee shop website", "coffee house", "coffee roaster website")),
             ("Beauty/Spa/Wellness Service", ("hair salon website", "nail salon", "hair salon app",
                                              "barber shop website")),
+            ("Creative Agency", ("digital agency website", "web design agency")),
+            ("Dental Practice", ("dentist website", "family dentist")),
+            ("Educational App", ("school website", "high school", "law school website")),
+            ("Hotel/Hospitality", ("hostel website", "beach resort", "ski resort website")),
             ("Insurance Platform", ("insurance", "insurance agency website", "car insurance",
                                     "health insurance")),
             ("Legal Services", ("lawyer website", "divorce lawyer", "immigration lawyer app")),
+            ("Marketing Agency", ("advertising agency website",)),
+            ("Medical Clinic", ("hospital website", "eye hospital", "doctor website",
+                                "family doctor", "clinic website")),
             ("Non-profit/Charity", ("nonprofit website", "nonprofit organization")),
             ("Photography Studio", ("photographer website", "photographer portfolio",
                                     "portrait photographer")),
+            ("Restaurant/Food Service", ("restaurant website", "italian restaurant",
+                                         "restaurant booking app")),
+            ("Travel/Tourism Agency", ("travel website", "travel booking app",
+                                       "tour operator website", "city tour")),
+            ("Veterinary Clinic", ("animal hospital", "vet hospital website")),
         ):
             self.assert_top_product(product, queries)
 
     def test_neighbouring_products_keep_their_queries(self):
         for product, queries in (
+            ("Airline", ("airline website", "flight booking app")),
+            ("Architecture / Interior", ("interior design agency", "interior-design agency",
+                                         "architecture design agency")),
             ("Bakery/Cafe", ("bakery", "cafe website")),
-            ("Beauty/Spa/Wellness Service", ("spa", "beauty salon",
+            ("Beauty/Spa/Wellness Service", ("spa", "beauty salon", "beauty clinic website",
                                              "massage therapist website with online booking")),
             ("Church/Religious Organization", ("church website", "religious organization")),
+            ("Coding Bootcamp", ("coding school website",)),
+            ("Coworking Space", ("coworking space website",)),
+            ("Dental Practice", ("dental clinic",)),
+            ("Educational App", ("modern education app", "education app landing page",
+                                 "教育网站", "在线教育平台", "線上教育", "موقع تعليم")),
             ("Expense Splitter / Bill Split", ("expense claims app",)),
             ("Florist/Plant Shop", ("florist", "plant shop")),
+            ("Food Delivery / On-Demand", ("food delivery app",)),
+            ("Hotel/Hospitality", ("hotel website", "hotel booking website")),
+            ("LMS (Learning Management System)", ("school management system",)),
             ("Legal Services", ("attorney website with online booking", "law firm",
                                 "legal website")),
+            ("Medical Clinic", ("medical website", "medical clinic")),
             ("Non-profit/Charity", ("charity website", "non-profit website")),
+            ("Online Course/E-learning", ("course website", "online course app")),
             ("Pet Tech App", ("pet insurance",)),
             ("Photography Studio", ("photography website", "photography portfolio")),
+            ("Recipe & Cooking App", ("cooking school",)),
+            ("Space Tech / Aerospace", ("aerospace company", "space tech startup")),
+            ("Telemedicine Platform", ("telemedicine app", "doctor appointment app")),
+            ("Travel/Tourism Agency", ("travel agency website",)),
+            ("Veterinary Clinic", ("veterinary clinic", "cat clinic website", "dog clinic")),
             ("Wedding/Event Planning", ("wedding website", "wedding venue booking")),
         ):
             self.assert_top_product(product, queries)
+
+    def test_tech_alone_does_not_mean_aerospace(self):
+        for query in ("tech startup website", "tech company"):
+            with self.subTest(query=query):
+                results = search(query, domain="product", max_results=1)["results"]
+                self.assertNotIn("Space Tech / Aerospace",
+                                 [row["Product Type"] for row in results])
 
 
 class TestCurrentReactGuidance(unittest.TestCase):
