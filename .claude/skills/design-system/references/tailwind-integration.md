@@ -8,18 +8,19 @@ Map design system tokens to Tailwind CSS configuration.
 
 ```css
 /* globals.css */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../tailwind.config.ts";
 
 @layer base {
   :root {
     /* Primitives */
-    --color-blue-600: 37 99 235;  /* HSL: 217 91% 60% */
+    --color-blue-600: #2563EB;
 
     /* Semantic */
     --background: 0 0% 100%;
     --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
     --primary: 217 91% 60%;
     --primary-foreground: 0 0% 100%;
     --secondary: 220 14% 96%;
@@ -39,6 +40,8 @@ Map design system tokens to Tailwind CSS configuration.
   .dark {
     --background: 222 47% 4%;
     --foreground: 210 40% 98%;
+    --card: 222 47% 4%;
+    --card-foreground: 210 40% 98%;
     --primary: 217 91% 60%;
     --primary-foreground: 0 0% 100%;
     --secondary: 217 33% 17%;
@@ -56,6 +59,16 @@ Map design system tokens to Tailwind CSS configuration.
 }
 ```
 
+Tailwind CSS v4 does not load `tailwind.config.ts` by itself. The `@config` path is relative to this CSS file (here one folder below the config, such as `src/globals.css`).
+
+**Tailwind v3 only:** use these lines instead of `@import` and `@config`:
+
+```css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+```
+
 ## Tailwind Config
 
 ### tailwind.config.ts
@@ -64,7 +77,7 @@ Map design system tokens to Tailwind CSS configuration.
 import type { Config } from 'tailwindcss'
 
 const config: Config = {
-  darkMode: ['class'],
+  darkMode: ['class', '.dark'],
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
@@ -114,14 +127,14 @@ export default config
 
 ## HSL Format Benefits
 
-Using HSL without function allows opacity modifiers:
+Using HSL without function allows opacity modifiers in Tailwind v3 (v4 also accepts complete colors):
 
 ```tsx
 // With HSL format (space-separated)
 <div className="bg-primary/50">   // 50% opacity
 <div className="text-primary/80"> // 80% opacity
 
-// CSS output
+// CSS output (v3)
 background-color: hsl(217 91% 60% / 0.5);
 ```
 
@@ -234,18 +247,42 @@ if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
 This configuration aligns with shadcn/ui conventions:
 
 - Same CSS variable naming
-- Same HSL format
 - Same color scale structure
 - Compatible with `npx shadcn@latest add` commands
 
 ### Using with shadcn/ui
 
 ```bash
-# Initialize (uses same token structure)
-npx shadcn@latest init
+# New project: choose Radix, which the accordion animation above needs
+npx shadcn@latest init --base radix
 
-# Add components (styled with these tokens)
+# Add components
 npx shadcn@latest add button card input
 ```
 
-Components will automatically use your design system tokens.
+`init` writes its own `:root`, `.dark` and `@theme inline` blocks into the main CSS file, and they win over the tokens and the config colors above. Edit the generated values in place and leave the rest of the file as it is. Write complete colors, because `@theme inline` takes the variable itself as the color:
+
+```css
+:root {
+  --primary: hsl(217 91% 60%);
+  --primary-foreground: hsl(0 0% 100%);
+  /* ...the other tokens of the base layer, except --destructive */
+
+  --destructive-foreground: hsl(0 0% 100%);  /* not generated: add it with its mapping */
+}
+
+.dark {
+  --background: hsl(222 47% 4%);
+  /* ...the other dark tokens of the base layer, except --destructive */
+
+  --destructive-foreground: hsl(222 47% 11%);
+}
+
+@theme inline {
+  --color-destructive-foreground: var(--destructive-foreground);
+}
+```
+
+Keep the generated `--destructive` in both blocks: shadcn/ui uses it as a text color, and `0 62% 30%` from the base layer is unreadable as text in dark mode.
+
+**Tailwind v3 only:** use `shadcn@2.3.0`, which has no `--base` option. Its `init` replaces the tokens in the base layer and `destructive` in the config. Put both back as shown above, and write the colors it adds, such as `--popover`, as bare numbers too, because the config adds `hsl()`.
