@@ -68,6 +68,33 @@ class TestStoreProducts(unittest.TestCase):
             "jewellery store for a small business", "toy store dark mode",
         ))
 
+    def test_shop_queries_find_ecommerce(self):
+        self.assert_top_product("E-commerce", (
+            "shop", "shoe shop website", "toy shop", "bike shop dark mode",
+            "web shop", "webshop", "online shop", "online shop for handmade jewelry",
+            "online shopping", "shopping app", "fashion shopping website",
+            "design an online shop", "design a webshop",
+        ))
+
+    def test_shop_queries_that_name_another_product_keep_it(self):
+        for product, queries in (
+            ("CRM & Client Management", ("crm for my online shop",)),
+            ("Inventory & Stock Management", ("online shop inventory management",)),
+            ("AI/Chatbot Platform", ("customer support chatbot for online shop",)),
+            ("Analytics Dashboard", ("analytics dashboard for webshop",
+                                     "analytics dashboard for my flower shop")),
+            ("Invoice & Billing Tool", ("invoice tool for my webshop",)),
+            ("Logistics/Delivery", ("webshop delivery tracking app",)),
+            ("Florist/Plant Shop", ("flower shop", "online flower shop", "plant shop")),
+            ("Beauty/Spa/Wellness Service", ("barber shop",)),
+            ("Bakery/Cafe", ("coffee shop", "coffee online shop")),
+            ("Gift & Wishlist", ("gift shop", "gift shopping app")),
+            ("Grocery & Shopping List", ("grocery shopping app", "online shopping list")),
+            ("Digital Products/Downloads", ("online shop for digital products",)),
+            ("Pharmacy/Drug Store", ("pharmacy online shop", "drug online shop")),
+        ):
+            self.assert_top_product(product, queries)
+
     def test_pharmacy_queries_still_find_the_pharmacy(self):
         self.assert_top_product("Pharmacy/Drug Store", (
             "pharmacy", "online pharmacy", "drug store", "drug shop",

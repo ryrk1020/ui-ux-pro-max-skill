@@ -245,6 +245,14 @@ _DOMAIN_QUERY_REWRITES = {
     "web": {"aria": "accessibility", "outline": "focus",
             "semantic": None, "autocomplete": "input", "preconnect": None},
 }
+# Terms added only when a product search finds nothing, so that a request which
+# already has a product keeps it.
+_PRODUCT_FALLBACK_TERMS = {
+    "flower shop": "florist",
+    "shop": "store",
+    "webshop": "shop store",
+    "shopping": "shop store",
+}
 
 
 # ============ TOKENIZATION ============
@@ -921,6 +929,12 @@ def _rewrite_query_for_domain(query, domain, index):
         if replacement:
             rewrites.append(f"{keyword}->{replacement}")
             replacement_terms.append(replacement)
+    if domain == "product" and not _passes_threshold(
+            index, query, _SEARCH_THRESHOLDS["product"]):
+        for phrase, terms in _PRODUCT_FALLBACK_TERMS.items():
+            if _contains_phrase(normalized, phrase):
+                rewrites.append(f"{phrase}->{terms}")
+                replacement_terms.append(terms)
     if not replacement_terms:
         return query, []
     return f"{query} {' '.join(sorted(set(replacement_terms)))}", sorted(set(rewrites))
