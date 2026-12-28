@@ -15,7 +15,7 @@ import {
   planAllPlatformInstallActions,
   PartialInstallError,
 } from '../utils/template.js';
-import { detectAIType, getAITypeDescription } from '../utils/detect.js';
+import { detectAIType, getAITypeDescription, isHomeDir } from '../utils/detect.js';
 import { logger } from '../utils/logger.js';
 import {
   getLatestRelease,
@@ -143,8 +143,12 @@ export async function initCommand(
   logger.title('UI/UX Pro Max Installer');
 
   const cwd = deps.cwd ?? process.cwd();
-  const isGlobal = !!options.global;
+  const isGlobal = !!options.global || (!options.legacy && isHomeDir(cwd));
   let aiType = options.ai;
+
+  if (isGlobal && !options.global) {
+    logger.info('This is your home directory, so this is a global install for all projects.');
+  }
 
   // Auto-detect or prompt for AI type
   if (!aiType) {

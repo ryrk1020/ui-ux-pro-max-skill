@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import chalk from 'chalk';
 import ora from 'ora';
 import { getLatestRelease } from '../utils/github.js';
+import { isHomeDir } from '../utils/detect.js';
 import { logger } from '../utils/logger.js';
 import { findInstalledPlatforms } from '../utils/template.js';
 import { initCommand } from './init.js';
@@ -92,11 +92,7 @@ export function compareSemver(a: string, b: string): number {
  */
 async function refreshInstalledSkills(options: UpdateOptions): Promise<void> {
   const cwd = process.cwd();
-  const home = homedir();
-  // Skills in the home directory are global installs: refreshing them as local
-  // ones would drop the `~/` from their script paths. HOME may be a symlink.
-  const inHome = existsSync(home) && realpathSync(cwd) === realpathSync(home);
-  const isGlobal = options.global || (!options.ai && inHome);
+  const isGlobal = options.global || isHomeDir(cwd);
   const aiTypes = options.ai
     ? [options.ai]
     : ((await findInstalledPlatforms(cwd, isGlobal)) as AIType[]);

@@ -333,6 +333,8 @@ uipro init --ai minimax --global  # Install to ~/.minimax/skills/
 uipro init --ai universal --global # Install to ~/.agents/skills/
 ```
 
+In your home directory, `uipro init`, `uipro update` and `uipro uninstall` work globally without the flag.
+
 ### Other CLI Commands
 
 ```bash

@@ -6,7 +6,7 @@ import ora from 'ora';
 import prompts from 'prompts';
 import type { AIType, ConcreteAIType } from '../types/index.js';
 import { AI_TYPES, AI_FOLDERS } from '../types/index.js';
-import { detectAIType, getAITypeDescription } from '../utils/detect.js';
+import { detectAIType, getAITypeDescription, isHomeDir } from '../utils/detect.js';
 import {
   isBundledSubSkill,
   listBundledSubSkills,
@@ -53,6 +53,8 @@ export async function removeSkillDir(
       parents.add(join(root, dirname(folderStructure.dataPath)));
     } else {
       parents.add(join(root, dirname(folderStructure.skillPath)));
+      // Without --global, `init` in the home directory used this folder before.
+      parents.add(join(folderStructure.root, dirname(folderStructure.skillPath)));
     }
   } catch {
     // No platform config — fall back to the legacy folders below.
@@ -97,7 +99,7 @@ export async function removeSkillDir(
 export async function uninstallCommand(options: UninstallOptions): Promise<void> {
   logger.title('UI/UX Pro Max Uninstaller');
 
-  const isGlobal = !!options.global;
+  const isGlobal = !!options.global || isHomeDir(process.cwd());
   const baseDir = isGlobal ? homedir() : process.cwd();
   const locationLabel = isGlobal ? '~/ (global)' : process.cwd();
 
