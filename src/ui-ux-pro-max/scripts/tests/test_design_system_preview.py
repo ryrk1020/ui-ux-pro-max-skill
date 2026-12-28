@@ -124,6 +124,13 @@ class TestPreviewStructure(unittest.TestCase):
             self.assertIn('rel="stylesheet"', self.html)
         self.assertIn("system-ui", self.html)
 
+    def test_colors_are_kept_when_the_page_is_printed(self):
+        html_rule = self.html.split("    html {", 1)[1].split("}", 1)[0]
+        self.assertIn(" font-size: 16px;", html_rule)
+        # Chrome and Edge before 136 know only the prefixed name.
+        self.assertIn(" -webkit-print-color-adjust: exact;", html_rule)
+        self.assertIn(" print-color-adjust: exact;", html_rule)
+
 
 class TestPreviewEscaping(unittest.TestCase):
     def test_hostile_project_name_is_escaped(self):

@@ -242,7 +242,12 @@ def format_preview_html(design_system: dict) -> str:
       --font-body: {body_stack};
     }}
     *, *::before, *::after {{ box-sizing: border-box; }}
-    html {{ font-size: 16px; }}
+    html {{
+      font-size: 16px;
+      /* The colors are the content: keep them on paper and in a PDF. */
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }}
     body {{
       margin: 0;
       min-height: 100vh;
