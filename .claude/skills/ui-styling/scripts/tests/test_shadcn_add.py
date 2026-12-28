@@ -160,6 +160,7 @@ class TestShadcnInstaller:
 
         assert success is False
         assert "not initialized" in message
+        assert "npx shadcn@latest init --base radix" in message
 
     def test_add_components_already_installed(self, temp_project):
         """Test adding components that are already installed."""
@@ -300,6 +301,7 @@ class TestShadcnInstaller:
 
         assert success is False
         assert "not initialized" in message
+        assert "npx shadcn@latest init --base radix" in message
 
     def test_add_all_components_dry_run(self, temp_project):
         """Test adding all components in dry run mode."""

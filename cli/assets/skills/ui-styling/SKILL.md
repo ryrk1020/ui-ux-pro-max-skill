@@ -63,10 +63,10 @@ Script paths in this skill and its `references/` are relative to the directory t
 
 **Install shadcn/ui with Tailwind:**
 ```bash
-npx shadcn@latest init
+npx shadcn@latest init --base radix
 ```
 
-CLI prompts for framework, TypeScript, paths, and theme preferences. This configures both shadcn/ui and Tailwind CSS.
+CLI prompts for framework, TypeScript, paths, and theme preferences. This configures both shadcn/ui and Tailwind CSS. `--base radix` picks the component library that the examples in this skill use; the CLI's own default is Base UI.
 
 **Add components:**
 ```bash

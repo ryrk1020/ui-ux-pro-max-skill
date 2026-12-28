@@ -2,6 +2,11 @@
 
 Complete catalog of shadcn/ui components with usage patterns and installation.
 
+The examples use the Radix components (`npx shadcn@latest init --base radix`). In a Base UI project (`"style": "base-..."` in `components.json`), adapt them:
+- Triggers: `<DialogTrigger render={<Button />}>Open</DialogTrigger>` instead of `asChild` around a `<Button>`
+- Accordion: leave out `type="single"` and `collapsible`
+- Select: list the options in `<Select items={[{ value: "light", label: "Light" }, ...]}>`, or the trigger shows `light` instead of `Light`
+
 ## Installation
 
 **Add specific components:**
