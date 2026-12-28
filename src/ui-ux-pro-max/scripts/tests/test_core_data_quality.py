@@ -220,6 +220,69 @@ class TestChartsTypographyAndIcons(unittest.TestCase):
                 )
 
 
+class TestEverydayAppProducts(unittest.TestCase):
+    def assert_top_product(self, product, queries):
+        for query in queries:
+            with self.subTest(query=query):
+                results = search(query, domain="product", max_results=1)["results"]
+                self.assertEqual([product], [row["Product Type"] for row in results])
+
+    def test_everyday_requests_find_their_product(self):
+        for product, queries in (
+            ("Creative Agency", ("web design studio", "graphic design studio website",
+                                 "landing page for a web design studio")),
+            ("Financial Dashboard", ("stock trading app", "stock market app")),
+            ("Fitness/Gym App", ("fitness studio website", "fitness studio booking platform")),
+            ("Online Course/E-learning", ("e-learning platform", "e-learning website",
+                                          "elearning platform")),
+            ("Portfolio/Personal", ("developer portfolio", "web developer portfolio website")),
+            ("Productivity Tool", ("project management app", "project management platform",
+                                   "task management platform", "todo app", "to-do list app")),
+            ("Yoga & Stretching Guide", ("yoga studio website", "yoga studio booking app")),
+        ):
+            self.assert_top_product(product, queries)
+
+    def test_studio_alone_does_not_mean_photography(self):
+        for query in ("dance studio website", "dance studio booking website",
+                      "design a website for a dance studio"):
+            with self.subTest(query=query):
+                results = search(query, domain="product", max_results=1)["results"]
+                self.assertNotIn("Photography Studio", [row["Product Type"] for row in results])
+
+    def test_neighbouring_products_keep_their_queries(self):
+        for product, queries in (
+            ("AI/Chatbot Platform", ("machine learning platform", "ai platform landing page")),
+            ("API Developer Portal", ("api developer portal",)),
+            ("Architecture / Interior", ("interior design studio",
+                                         "landing page for an interior design studio",
+                                         "architecture and design studio")),
+            ("Calendar & Scheduling App", ("appointment scheduling app",)),
+            ("Creative Agency", ("creative agency website",)),
+            ("Dental Practice", ("dentist website with before and after photo gallery",)),
+            ("Developer Tool / IDE", ("developer tool", "developer website")),
+            ("Freelancer Platform", ("freelancer platform", "freelancer project management")),
+            ("Hotel/Hospitality", ("hotel website with photo gallery",
+                                   "hotel website with a photo-gallery",
+                                   "hotel website with image gallery and photo upload")),
+            ("Inventory & Stock Management", ("inventory management system",
+                                              "stock management app")),
+            ("Kids Learning (ABC & Math)", ("e-learning platform for kids",)),
+            ("LMS (Learning Management System)", ("e-learning management system",
+                                                  "elearning management system")),
+            ("Language Learning App", ("language learning app",)),
+            ("Photo Editor & Filters", ("photo editor app",)),
+            ("Photography Studio", ("photography studio", "photo studio website",
+                                    "portrait studio", "photographer booking website",
+                                    "photo studio booking app", "photo-studio website",
+                                    "photo and video studio", "headshot studio",
+                                    "photographer website with photo gallery")),
+            ("Productivity Tool", ("project management tool", "task manager")),
+            ("Real Estate/Property",
+             ("real estate website with before and after photo gallery",)),
+        ):
+            self.assert_top_product(product, queries)
+
+
 class TestLocalBusinessProducts(unittest.TestCase):
     def assert_top_product(self, product, queries):
         for query in queries:
