@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { AIType, ConcreteAIType } from '../types/index.js';
 
@@ -187,5 +188,18 @@ export function getAITypeDescription(aiType: AIType): string {
       return 'Universal (.agents/skills/)';
     case 'all':
       return 'All AI assistants';
+  }
+}
+
+/**
+ * True when dir is the user's home directory. Assistants read personal skills
+ * from there, so skills in it are global installs, with or without `--global`.
+ */
+export function isHomeDir(dir: string): boolean {
+  try {
+    // HOME may be a symlink, and Windows paths may differ in case only.
+    return realpathSync.native(dir) === realpathSync.native(homedir());
+  } catch {
+    return false; // No home directory, or it does not exist.
   }
 }
